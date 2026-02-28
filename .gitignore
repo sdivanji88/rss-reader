@@ -20,11 +20,11 @@ __pycache__/
 *.egg-info/
 .venv/
 .uv/
-python-ai/.venv/
-python-ai/.mypy_cache/
-python-ai/.ruff_cache/
-python-ai/__pycache__/
-python-ai/**/*.pyc
+ai-service/.venv/
+ai-service/.mypy_cache/
+ai-service/.ruff_cache/
+ai-service/__pycache__/
+ai-service/**/*.pyc
 
 # Node
 node_modules/
