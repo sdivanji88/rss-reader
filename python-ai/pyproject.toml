@@ -1,0 +1,25 @@
+[project]
+name = "rss-reader-ai"
+version = "0.1.0"
+description = "AI service for RSS reader orchestration and web search"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.116.1",
+  "uvicorn>=0.35.0",
+  "httpx>=0.28.1",
+  "pydantic>=2.11.7",
+  "deepagents>=0.0.9",
+  "langchain-anthropic>=0.3.20",
+  "tavily-python>=0.7.11",
+]
+
+[project.optional-dependencies]
+dev = [
+  "ruff>=0.13.2",
+  "mypy>=1.18.1",
+  "pytest>=8.4.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
