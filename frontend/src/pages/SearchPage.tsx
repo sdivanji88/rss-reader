@@ -24,22 +24,40 @@ export default function SearchPage() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-text mb-6">Search</h2>
+      <h2 className="text-2xl font-bold text-text mb-1">Search</h2>
+      <p className="mb-6 text-sm text-text-secondary">
+        Search the web and open full articles from trusted sources.
+      </p>
 
       <form onSubmit={handleSubmit} className="mb-6">
-        <div className="relative max-w-2xl">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search the web..."
-            className="w-full pl-10 pr-4 py-3 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
-          />
+        <div className="flex max-w-2xl gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search the web..."
+              className="w-full pl-10 pr-4 py-3 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={!query.trim()}
+            className="rounded-lg bg-primary px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-primary-dark disabled:opacity-50"
+          >
+            Search
+          </button>
         </div>
       </form>
 
       {results.isLoading && <LoadingSpinner />}
+
+      {searchTerm && results.data && (
+        <p className="mb-4 text-sm text-text-secondary">
+          Found {results.data.length} results for "{searchTerm}".
+        </p>
+      )}
 
       {searchTerm && results.data && results.data.length === 0 && (
         <EmptyState
@@ -67,9 +85,10 @@ export default function SearchPage() {
             <p className="mt-1.5 text-sm text-text-secondary line-clamp-2">
               {result.content}
             </p>
-            <span className="mt-2 block text-xs text-text-tertiary truncate">
-              {result.url}
-            </span>
+            <div className="mt-2 flex items-center justify-between gap-2 text-xs text-text-tertiary">
+              <span className="truncate">{result.url}</span>
+              <span>Score {result.score.toFixed(2)}</span>
+            </div>
           </a>
         ))}
       </div>

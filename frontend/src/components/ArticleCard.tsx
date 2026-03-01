@@ -1,5 +1,5 @@
 import { formatDistanceToNow } from 'date-fns';
-import { BookmarkPlus, ExternalLink } from 'lucide-react';
+import { BookmarkPlus, Check, ExternalLink } from 'lucide-react';
 import type { Article } from '../api/client';
 
 interface Props {
@@ -18,48 +18,59 @@ export default function ArticleCard({ article, onReadLater, onRead }: Props) {
     .slice(0, 200);
 
   return (
-    <article className="bg-surface rounded-lg border border-border p-5 hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0">
+    <article className="rounded-xl border border-border bg-surface p-4 transition-shadow hover:shadow-sm">
+      <div className="flex gap-4">
+        {article.image_url ? (
+          <img
+            src={article.image_url}
+            alt=""
+            className="h-24 w-32 rounded-lg object-cover shrink-0"
+          />
+        ) : (
+          <div className="h-24 w-32 rounded-lg bg-surface-hover shrink-0" />
+        )}
+        <div className="min-w-0 flex-1">
           <a
             href={article.url}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => onRead?.(article.id)}
-            className="text-base font-semibold text-text hover:text-primary transition-colors line-clamp-2 flex items-center gap-1.5"
+            className="inline-flex items-start gap-1.5 text-base font-semibold text-text transition-colors hover:text-primary"
           >
-            {article.title}
-            <ExternalLink className="w-3.5 h-3.5 shrink-0 text-text-tertiary" />
+            <span className="line-clamp-2">{article.title}</span>
+            <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-tertiary" />
           </a>
-          <div className="flex items-center gap-2 mt-1.5 text-xs text-text-secondary">
+          <div className="mt-1.5 flex items-center gap-2 text-xs text-text-secondary">
             {article.author && <span>{article.author}</span>}
             {article.author && timeAgo && <span>·</span>}
             {timeAgo && <span>{timeAgo}</span>}
           </div>
           {plainContent && (
-            <p className="mt-2 text-sm text-text-secondary line-clamp-3">
+            <p className="mt-2 line-clamp-2 text-sm text-text-secondary">
               {plainContent}
             </p>
           )}
+          <div className="mt-3 flex items-center gap-2">
+            {onReadLater && (
+              <button
+                onClick={() => onReadLater(article.id)}
+                className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:border-primary hover:text-primary"
+              >
+                <BookmarkPlus className="h-3.5 w-3.5" />
+                Read later
+              </button>
+            )}
+            {onRead && (
+              <button
+                onClick={() => onRead(article.id)}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-text-tertiary transition-colors hover:text-text-secondary"
+              >
+                <Check className="h-3.5 w-3.5" />
+                Mark read
+              </button>
+            )}
+          </div>
         </div>
-        {article.image_url && (
-          <img
-            src={article.image_url}
-            alt=""
-            className="w-24 h-18 rounded-md object-cover shrink-0"
-          />
-        )}
-      </div>
-      <div className="mt-3 flex items-center gap-2">
-        {onReadLater && (
-          <button
-            onClick={() => onReadLater(article.id)}
-            className="flex items-center gap-1 text-xs text-text-tertiary hover:text-primary transition-colors"
-          >
-            <BookmarkPlus className="w-3.5 h-3.5" />
-            Read Later
-          </button>
-        )}
       </div>
     </article>
   );

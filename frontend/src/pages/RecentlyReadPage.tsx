@@ -13,8 +13,10 @@ export default function RecentlyReadPage() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-text mb-2">Recently Read</h2>
-      <p className="text-sm text-text-secondary mb-6">Your last 10 articles</p>
+      <h2 className="text-2xl font-bold text-text mb-1">Recently Read</h2>
+      <p className="mb-6 text-sm text-text-secondary">
+        {data ? `${data.length} recent ${data.length === 1 ? 'article' : 'articles'}` : 'Your reading history'}
+      </p>
 
       {isLoading && <LoadingSpinner />}
 

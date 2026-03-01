@@ -35,8 +35,11 @@ export default function TodayPage() {
 
   return (
     <div>
-      <div className="flex items-center gap-4 mb-6">
+      <div className="mb-6">
         <h2 className="text-2xl font-bold text-text">Today</h2>
+        <p className="mt-1 text-sm text-text-secondary">
+          Catch up on your latest feed updates or discover new stories.
+        </p>
       </div>
 
       <div className="flex gap-1 mb-6 bg-surface rounded-lg p-1 border border-border w-fit">
@@ -49,7 +52,7 @@ export default function TodayPage() {
           }`}
         >
           <Newspaper className="w-4 h-4" />
-          My Feed
+          Following
         </button>
         <button
           onClick={() => setTab('explore')}
@@ -60,7 +63,7 @@ export default function TodayPage() {
           }`}
         >
           <TrendingUp className="w-4 h-4" />
-          Explore
+          Discover
         </button>
       </div>
 
@@ -90,9 +93,12 @@ export default function TodayPage() {
       {tab === 'explore' && (
         <>
           <div className="mb-4">
+            <p className="mb-2 text-sm text-text-secondary">
+              Explore uses the existing search feed to surface trending coverage.
+            </p>
             <input
               type="text"
-              placeholder="Search trending topics..."
+              placeholder="Try a topic like climate policy or ai agents..."
               value={exploreQuery}
               onChange={(e) => setExploreQuery(e.target.value)}
               className="w-full max-w-md px-4 py-2.5 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"

@@ -28,7 +28,10 @@ export default function AIFeedPage() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-text mb-6">AI Feed</h2>
+      <h2 className="text-2xl font-bold text-text mb-1">AI Feed</h2>
+      <p className="mb-6 text-sm text-text-secondary">
+        Ask for a briefing and get a concise summary with source links.
+      </p>
 
       <form onSubmit={handleSubmit} className="mb-8">
         <div className="flex gap-2">
@@ -38,7 +41,7 @@ export default function AIFeedPage() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ask about any topic — e.g., 'latest AI developments' or 'Tesla earnings'"
+              placeholder="Ask a topic to generate a daily brief, e.g. open source llm updates"
               className="w-full pl-10 pr-4 py-3 rounded-lg border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
             />
           </div>
@@ -52,7 +55,7 @@ export default function AIFeedPage() {
             ) : (
               <Send className="w-4 h-4" />
             )}
-            Generate
+            Generate Brief
           </button>
         </div>
         {generate.isError && (
@@ -77,8 +80,8 @@ export default function AIFeedPage() {
             />
           </div>
           {result.sources.length > 0 && (
-            <div className="mt-6 pt-4 border-t border-border">
-              <h4 className="text-sm font-semibold text-text mb-3">Sources</h4>
+            <div className="mt-6 border-t border-border pt-4">
+              <h4 className="mb-3 text-sm font-semibold text-text">Sources</h4>
               <div className="space-y-2">
                 {result.sources.map((s, i) => (
                   <a
@@ -86,9 +89,10 @@ export default function AIFeedPage() {
                     href={s.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block text-sm text-primary hover:underline truncate"
+                    className="block rounded-lg border border-border px-3 py-2 text-sm text-text-secondary transition-colors hover:border-primary hover:text-primary"
                   >
-                    {s.title || s.url}
+                    <p className="truncate font-medium">{s.title || s.url}</p>
+                    {s.title && <p className="truncate text-xs text-text-tertiary">{s.url}</p>}
                   </a>
                 ))}
               </div>

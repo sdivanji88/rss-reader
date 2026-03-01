@@ -24,7 +24,10 @@ export default function ReadLaterPage() {
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-text mb-6">Read Later</h2>
+      <h2 className="text-2xl font-bold text-text mb-1">Read Later</h2>
+      <p className="mb-5 text-sm text-text-secondary">
+        {data ? `${data.length} saved ${data.length === 1 ? 'article' : 'articles'}` : 'Your saved queue'}
+      </p>
 
       {isLoading && <LoadingSpinner />}
 
@@ -46,7 +49,7 @@ export default function ReadLaterPage() {
               />
               <button
                 onClick={() => remove.mutate(item.article_id)}
-                className="absolute top-3 right-3 text-xs text-text-tertiary hover:text-danger transition-colors"
+                className="absolute right-3 top-3 rounded-md border border-border px-2 py-1 text-xs text-text-tertiary transition-colors hover:text-danger"
               >
                 Remove
               </button>

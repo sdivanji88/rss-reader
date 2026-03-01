@@ -11,13 +11,14 @@ import FeedsPage from './pages/FeedsPage';
 
 export default function App() {
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-surface-dim">
       <Sidebar />
-      <main className="flex-1 p-8 overflow-y-auto">
-        <div className="max-w-4xl mx-auto">
+      <main className="flex-1 overflow-y-auto px-6 py-8 lg:px-10">
+        <div className="mx-auto w-full max-w-5xl">
           <Routes>
             <Route path="/" element={<TodayPage />} />
             <Route path="/follow" element={<FollowSourcesPage />} />
+            <Route path="/follow-sources" element={<FollowSourcesPage />} />
             <Route path="/ai-feed" element={<AIFeedPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/read-later" element={<ReadLaterPage />} />
