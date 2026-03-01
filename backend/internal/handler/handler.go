@@ -52,6 +52,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Post("/sources/website", h.addWebsite)
 		r.Post("/sources/reddit", h.addReddit)
 		r.Post("/sources/google-news", h.addGoogleNews)
+		r.Post("/sources/opml", h.addOPML)
 
 		// My Feed (recent articles from subscribed feeds)
 		r.Get("/my-feed", h.myFeed)

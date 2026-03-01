@@ -1,9 +1,14 @@
 const BASE = '/api';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
   const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...init,
+    headers,
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: res.statusText }));
@@ -96,6 +101,36 @@ export interface AIFeed {
   created_at: string;
 }
 
+export interface OpmlImportInvalid {
+  url: string;
+  title?: string;
+  reason: string;
+}
+
+export interface OpmlImportSkipped {
+  url: string;
+  reason: string;
+}
+
+export interface OpmlImportFailed {
+  url: string;
+  title?: string;
+  error: string;
+}
+
+export interface OpmlImportResponse {
+  created: Feed[];
+  skipped_duplicates: OpmlImportSkipped[];
+  invalid: OpmlImportInvalid[];
+  failed: OpmlImportFailed[];
+  summary: {
+    created: number;
+    skipped_duplicates: number;
+    invalid: number;
+    failed: number;
+  };
+}
+
 // --- API Functions ---
 
 export const api = {
@@ -128,6 +163,18 @@ export const api = {
     request<Feed>('/sources/reddit', { method: 'POST', body: JSON.stringify(data) }),
   addGoogleNews: (data: { topic: string; folder_id?: number }) =>
     request<Feed>('/sources/google-news', { method: 'POST', body: JSON.stringify(data) }),
+  addOpml: (data: { file: File; target_mode: 'none' | 'existing' | 'new'; folder_id?: number; new_folder_name?: string }) => {
+    const formData = new FormData();
+    formData.append('file', data.file);
+    formData.append('target_mode', data.target_mode);
+    if (typeof data.folder_id === 'number') {
+      formData.append('folder_id', String(data.folder_id));
+    }
+    if (data.new_folder_name) {
+      formData.append('new_folder_name', data.new_folder_name);
+    }
+    return request<OpmlImportResponse>('/sources/opml', { method: 'POST', body: formData });
+  },
 
   // My Feed
   myFeed: (limit = 30, offset = 0) =>

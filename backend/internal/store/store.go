@@ -49,18 +49,18 @@ type Article struct {
 }
 
 type ReadLaterItem struct {
-	ID        int64  `json:"id"`
-	UserID    int64  `json:"user_id"`
-	ArticleID int64  `json:"article_id"`
-	AddedAt   string `json:"added_at"`
+	ID        int64    `json:"id"`
+	UserID    int64    `json:"user_id"`
+	ArticleID int64    `json:"article_id"`
+	AddedAt   string   `json:"added_at"`
 	Article   *Article `json:"article,omitempty"`
 }
 
 type RecentlyReadItem struct {
-	ID        int64  `json:"id"`
-	UserID    int64  `json:"user_id"`
-	ArticleID int64  `json:"article_id"`
-	ReadAt    string `json:"read_at"`
+	ID        int64    `json:"id"`
+	UserID    int64    `json:"user_id"`
+	ArticleID int64    `json:"article_id"`
+	ReadAt    string   `json:"read_at"`
 	Article   *Article `json:"article,omitempty"`
 }
 
@@ -221,6 +221,17 @@ func (s *Store) CreateFeed(f *Feed) error {
 	return nil
 }
 
+func (s *Store) FeedExistsForUser(userID int64, feedURL string) (bool, error) {
+	var count int
+	if err := s.db.QueryRow(
+		`SELECT COUNT(1) FROM feeds WHERE user_id = ? AND url = ?`,
+		userID, feedURL,
+	).Scan(&count); err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
 func (s *Store) UpdateFeed(f *Feed) error {
 	_, err := s.db.Exec(
 		`UPDATE feeds SET url=?, title=?, source_type=?, folder_id=? WHERE id=?`,
@@ -262,6 +273,47 @@ func (s *Store) CreateFolder(f *Folder) error {
 	}
 	f.ID, _ = res.LastInsertId()
 	return nil
+}
+
+func (s *Store) FindFolderByName(userID int64, name string, parentID *int64) (*Folder, error) {
+	folder := &Folder{}
+	err := s.db.QueryRow(
+		`SELECT id, name, parent_id, user_id
+		 FROM folders
+		 WHERE user_id = ? AND name = ? AND (
+		   (parent_id IS NULL AND ? IS NULL) OR parent_id = ?
+		 )
+		 ORDER BY id ASC
+		 LIMIT 1`,
+		userID, name, parentID, parentID,
+	).Scan(&folder.ID, &folder.Name, &folder.ParentID, &folder.UserID)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return folder, nil
+}
+
+func (s *Store) GetOrCreateFolder(userID int64, name string, parentID *int64) (*Folder, error) {
+	existing, err := s.FindFolderByName(userID, name, parentID)
+	if err != nil {
+		return nil, err
+	}
+	if existing != nil {
+		return existing, nil
+	}
+
+	created := &Folder{
+		Name:     name,
+		ParentID: parentID,
+		UserID:   userID,
+	}
+	if err := s.CreateFolder(created); err != nil {
+		return nil, err
+	}
+	return created, nil
 }
 
 func (s *Store) DeleteFolder(id int64) error {

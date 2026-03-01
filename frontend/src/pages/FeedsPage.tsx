@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   EyeOff,
+  ExternalLink,
   Folder,
   FolderPlus,
   FolderTree,
@@ -240,18 +241,38 @@ export default function FeedsPage() {
           ) : (
             <div className="space-y-2">
               {selectedFolderFeeds.map((feed) => (
-                <button
+                <div
                   key={feed.id}
-                  onClick={() => setSelectedFeed(feed)}
                   className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left transition-colors ${
                     selectedFeed?.id === feed.id
                       ? 'border-primary bg-primary/5'
                       : 'border-border hover:border-primary'
                   }`}
                 >
-                  <span className="text-sm font-medium text-text">{feed.title}</span>
-                  <span className="text-xs text-text-tertiary capitalize">{feed.source_type}</span>
-                </button>
+                  <a
+                    href={sourceHomeURL(feed)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setSelectedFeed(feed)}
+                    className="min-w-0 flex flex-1 items-center gap-1 truncate text-sm font-medium text-text hover:text-primary"
+                    title="Open source website in new tab"
+                  >
+                    <span className="truncate">{feed.title}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0 text-text-tertiary" />
+                  </a>
+                  <div className="ml-3 flex items-center gap-2">
+                    <span className="text-xs text-text-tertiary capitalize">{feed.source_type}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedFeed(feed)}
+                      className="rounded px-2 py-1 text-xs font-medium text-text-tertiary transition-colors hover:bg-surface-hover hover:text-text"
+                      title="Show unread articles"
+                      aria-label="Show unread articles"
+                    >
+                      View
+                    </button>
+                  </div>
+                </div>
               ))}
             </div>
           )}
@@ -582,18 +603,32 @@ function FeedItem({
       style={{ paddingLeft: `${depth * 16 + 36}px` }}
     >
       <Hash className="h-3.5 w-3.5 shrink-0 text-primary" />
-      <button
+      <a
+        href={sourceHomeURL(feed)}
+        target="_blank"
+        rel="noopener noreferrer"
         onClick={onSelect}
-        className={`truncate text-left text-sm transition-colors ${
+        className={`flex items-center gap-1 truncate text-left text-sm transition-colors ${
           isSelected ? 'font-semibold text-primary' : 'text-text hover:text-primary'
         }`}
+        title="Open source website in new tab"
       >
-        {feed.title}
-      </button>
+        <span className="truncate">{feed.title}</span>
+        <ExternalLink className="h-3 w-3 shrink-0 text-text-tertiary" />
+      </a>
       {isFavorite && (
         <Star className="h-3.5 w-3.5 shrink-0 fill-warning text-warning" aria-label="Favorited" />
       )}
-      <span className="ml-auto text-sm font-semibold text-text-secondary">0</span>
+      <button
+        type="button"
+        onClick={onSelect}
+        className="ml-auto rounded px-2 py-1 text-xs font-medium text-text-tertiary transition-colors hover:bg-surface-hover hover:text-text"
+        title="Show unread articles"
+        aria-label="Show unread articles"
+      >
+        View
+      </button>
+      <span className="text-sm font-semibold text-text-secondary">0</span>
       <FeedOverflowMenu
         menuId={feedMenuId}
         openMenu={openMenu}
@@ -1042,4 +1077,17 @@ function NewFolderModal({
       </div>
     </div>
   );
+}
+
+function sourceHomeURL(feed: Feed): string {
+  if (feed.source_type !== 'website') return feed.url;
+  try {
+    const parsed = new URL(feed.url);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return `${parsed.protocol}//${parsed.host}`;
+    }
+  } catch {
+    // fall through to raw URL when parsing fails
+  }
+  return feed.url;
 }
