@@ -146,198 +146,131 @@ Represents work to be done by an agent. Contains:
 Result returned after task execution. Contains:
 - `status`: TaskStatus enum (PENDING, IN_PROGRESS, COMPLETED, FAILED)
 - `content`: Natural language markdown result
-- `sources`: List of Source objects with citations
+- `sources`: List of Source objects (articles, web results)
 - `metadata`: Extensible dict for agent-specific data
 - `error`: Optional error message
 
 **Design rationale:** Hybrid format allows orchestrator to route based on status while preserving rich natural language output for downstream consumption.
 
 #### `Source`
-Represents a citation (web page, financial report etc.):
+Represents a citation (article, web page, feed item):
 - `title`, `url`, `authors`, `publication_date`
-- `source_type`: "web","pdf", etc.
+- `source_type`: "article", "web", "rss", "reddit", etc.
 - `relevance_score`: Optional 0.0-1.0 relevance metric
+- `summary`: Optional excerpt or snippet
 - `to_citation(style)`: Generates formatted citations
 
 **Design rationale:** Hides complexity of different source types behind unified interface. Citation formatting logic pulled into the model rather than scattered across callers.
 
-#### `ResearchPlan`
-Structured research plan created by Planner agent:
-- `queries`: List of search queries to execute
-- `focus_areas`: Key topics to emphasize
-- `constraints`: Date ranges, source types, etc.
-- `reasoning`: Chain-of-thought explanation
+#### `Feed`
+Represents a subscribed feed (RSS, Reddit, Google News):
+- `url`, `title`, `source_type` (website | reddit | google_news)
+- `folder_id`: Optional parent folder
+- `user_id`: Owner
 
-**Design rationale:** Separates "what to research" (Planner's job) from "how to execute" (Orchestrator's job). Single responsibility principle.
+**Design rationale:** Single model for all feed types; source_type determines parsing and display behavior.
 
-#### `EditorFeedback`
-Quality assessment from Editor agent:
-- `approved`: Boolean pass/fail decision
-- `critique`: Detailed natural language feedback
-- `missing_topics`: Gaps to address
-- `refinement_suggestions`: Specific improvements
-- `confidence`: 0.0-1.0 confidence score
-
-**Design rationale:** Structured enough for orchestrator to make programmatic decisions (re-research if not approved), while preserving detailed feedback for improvement.
+#### `Article`
+Represents a feed item or discovered article:
+- `feed_id`, `url`, `title`, `content`, `published_at`
+- Used for My Feed aggregation, Read Later, Recently Read
 
 ### Enums for Type Safety
 
-- **`AgentType`**: PLANNER, FUNDAMENTAL_ANALYST, TECHNICAL_ANALYST, RISK_ANALYST, SUMMARIZER, EDITOR
+- **`AgentType`**: ORCHESTRATOR, RESEARCHER, SUMMARIZER
   - Prevents routing errors from typos
 - **`TaskStatus`**: PENDING, IN_PROGRESS, COMPLETED, FAILED
   - Deliberately omits "CANCELLED" - we define cancellation out of existence
 
-## Agent Workflow
+## Agent Workflow (AI Feed)
 
-The system uses the **deepagents** framework with a coordinated multi-agent workflow:
+The system uses the **deepagents** framework for the **AI Feed** feature: user searches topics, filters by companies/technology/any topic, and receives an AI-synthesized summary.
 
 ### Main Orchestrator
 
-The main agent receives user queries and coordinates the analysis workflow:
-- Validates query is about stock analysis
-- Extracts company name and ticker symbol
+The main agent receives user queries and coordinates the AI Feed workflow:
+- Validates query is suitable for research/summarization
+- Extracts topic, filters (companies, technology, etc.)
 - Uses built-in `write_todos` to plan workflow steps
-- Delegates to specialist subagents via `task()` tool
-- Manages iteration based on editor feedback
+- Delegates to Researcher, then Summarizer via `task()` tool
 
 ### Workflow Steps
 
 **1. Query Validation**
-- Verify query is suitable for stock analysis
-- Extract company name and ticker
-- If invalid, politely explain and request stock-related query
+- Verify query is a research/summary request (topic, filters)
+- Extract topic and optional filters (e.g., "AI news", "filter by: OpenAI, Anthropic")
+- If invalid, politely explain and request a topic-based query
 
-**2. Parallel Research** (via task() delegation)
-- **Fundamental Analyst Subagent**:
-  - Tools: `get_stock_fundamentals`, `internet_search`
-  - Analyzes valuation (P/E, PEG, Price/Book)
-  - Assesses financial health (debt, profitability, cash flow)
-  - Evaluates business quality and competitive position
-
-- **Technical Analyst Subagent**:
-  - Tools: `get_sec_filings`, `internet_search`
-  - Reviews SEC filings (10-K, 10-Q) with HTML/PDF extraction
-  - Analyzes price trends and technical indicators (RSI, MACD, MA, Bollinger Bands)
-  - Identifies support/resistance levels and entry/exit signals
-
-- **Risk Analyst Subagent**:
+**2. Research** (via task() delegation)
+- **Researcher Subagent**:
   - Tools: `internet_search`
-  - Assesses market, sector, and company-specific risks
-  - Evaluates credit, liquidity, and regulatory risks
-  - Provides overall risk rating
+  - Gathers articles from web search (Tavily/Serper)
+  - Returns structured results with titles, URLs, snippets
+  - Tracks sources for citation in final output
 
 **3. Synthesis**
 - **Summarizer Subagent**:
-  - Tools: None (works with provided analyses)
-  - Integrates fundamental, technical, and risk perspectives
-  - Produces comprehensive report with **BUY/HOLD/SELL** recommendation
-  - Includes bull case, bear case, and clear rationale
+  - Tools: None (works with Researcher output)
+  - Synthesizes gathered articles into coherent summary
+  - Highlights key themes, trends, notable findings
+  - Cites sources inline
 
-**4. Quality Review**
-- **Editor Subagent**:
-  - Tools: None (reviews provided report)
-  - Evaluates completeness, accuracy, coherence, actionability, balance
-  - Provides quality ratings (1-5 scale)
-  - Approves or requests refinement with specific feedback
-
-**5. Iteration** (if needed)
-- If editor requests refinement, orchestrator delegates back to summarizer
-- Maximum 2 iterations to avoid excessive processing
-- Editor feedback guides improvements
-
-**6. Delivery**
-- Final approved report presented to user
-- Clear recommendation with supporting analysis
-- All sources cited
+**4. Delivery**
+- Final summary presented to user with source citations
 
 ### Deepagents Features in Action
 
 - **Context Isolation**: Each subagent operates independently; main agent only sees final results
-- **Parallel Execution**: Fundamental, Technical, and Risk analysts can run concurrently
-- **File System**: Large SEC filings stored in filesystem, not context
 - **Planning**: Main agent uses `write_todos` to track workflow steps
-- **Clean Delegation**: Simple `task(name="subagent-name", task="description")` calls
+- **Clean Delegation**: Simple `task(name="researcher", task="description")` and `task(name="summarizer", task="description")` calls
 
-**Design principle**: Orchestrator coordinates via delegation, subagents are specialists with narrow focus, deepagents framework handles complexity of context management and parallel execution.
+**Design principle**: Orchestrator coordinates via delegation; Researcher gathers, Summarizer synthesizes. Reference: [stock-analysis research_orchestrator.py](~/github.com/sdivanji88/stock-analysis) for structure—adapt tools and prompts for RSS/feed use case.
 
 ### Rate Limit Management
 
-The system uses strategic model selection to stay within Anthropic API rate limits:
+Use strategic model selection to stay within Anthropic API rate limits:
 
-**Problem**: With 3-5 subagents running in parallel, each making multiple API calls, the system can quickly exhaust rate limits:
-- Sonnet 4/4.5: 50 requests/min, **30K input tokens/min**, **8K output tokens/min**
-- Haiku 4: 50 requests/min, **50K input tokens/min**, **10K output tokens/min**
-
-**Solution**: Hybrid model approach
-1. **Main Orchestrator**: Uses Sonnet 4.5
-   - Better reasoning for coordination and delegation
-   - Makes fewer total calls (just coordination logic)
-   - Worth the higher token cost
-
-2. **Subagents**: Use Haiku 4
-   - 67% more input token capacity (50K vs 30K)
-   - 25% more output token capacity (10K vs 8K)
-   - Faster execution (lower latency)
-   - 5x cheaper than Sonnet
-   - Sufficient for well-defined tasks (fundamental analysis, technical analysis, etc.)
-
-3. **Token Budget Optimization**:
-   - Main orchestrator: 8192 max_tokens (comprehensive reports + extensive source lists)
-   - Subagents: 2048 max_tokens (matches ~800-1200 word outputs)
-   - Prevents wasteful token allocation while ensuring complete deliverables
-
-**Result**: System can run 3 subagents in parallel without hitting rate limits, while maintaining high-quality orchestration.
+1. **Main Orchestrator**: Sonnet (better reasoning for coordination)
+2. **Subagents**: Haiku (faster, higher rate limits, cheaper)
+3. **Token Budget**: Orchestrator 8192 max_tokens; subagents 2048 max_tokens
 
 ## System Evaluation
 
-The project includes a comprehensive **LLM-as-judge evaluation framework** in `examples/evaluate_system.py` to assess system quality.
+The project includes an **LLM-as-judge evaluation framework** in `examples/evaluate_system.py` to assess AI Feed quality.
 
 ### Running Evaluations
 
 ```bash
-# Run full system evaluation
 uv run python examples/evaluate_system.py
 
-# Results are generated in:
-# - evaluation_report.md      # Human-readable detailed report
-# - evaluation_data.json       # Machine-readable raw data
-# - EVALUATION_SUMMARY.md      # Comprehensive analysis
-# - EVALUATION_QUICKSTART.md   # Quick reference and action items
+# Results: evaluation_report.md, evaluation_data.json, EVALUATION_SUMMARY.md, EVALUATION_QUICKSTART.md
 ```
 
 ### Evaluation Metrics
 
 **Quantitative Metrics:**
-- **Execution time** - End-to-end analysis time per query
-- **Source count** - Number of sources retrieved
-- **Authoritative source %** - Percentage from trusted financial domains (Yahoo Finance, Wall Street Journal, Google Finance, Bloomberg, Reuters, SEC.gov, MarketWatch, Seeking Alpha)
-- **Financial report recency** - Percentage of SEC filings (10Q, 10K, 8K) from last 2 years
+- **Execution time** - End-to-end AI Feed response time
+- **Source count** - Number of articles/sources retrieved
 - **Deduplication rate** - How effectively duplicate sources are consolidated
-- **Price data accuracy** - Verification of stock price and fundamental metrics against market data
 
 **Qualitative Metrics (LLM-as-Judge):**
-- **Synthesis quality** (1-5 scale across 5 dimensions):
+- **Summary quality** (1-5 scale):
   - Accuracy: Correctness of information
-  - Completeness: Coverage of key topics
+  - Completeness: Coverage of key points from sources
   - Coherence: Logical flow and organization
-  - Relevance: Alignment with query intent
+  - Relevance: Alignment with user query/topic
   - Source usage: Citation quality and integration
 
 **Quality Thresholds:**
-- Synthesis quality: ≥4.0 average, no dimension <3.5
-- Authoritative financial sources: ≥60%
-- Financial report recency: ≥50% from last 2 years
-- Must include at least one SEC filing when analyzing US public companies
+- Summary quality: ≥4.0 average, no dimension <3.5
 
 ### Why Evaluation-First?
 
-This aligns with **strategic programming**:
-- Objective quality assessment prevents tactical "ship it and see" mentality
+- Objective quality assessment prevents "ship it and see" mentality
 - Automated evaluation enables confident refactoring
-- Metrics guide architectural decisions with data rather than intuition
-- LLM-as-judge provides sophisticated assessment of subjective quality
+- Metrics guide architectural decisions with data
 
-**Design note:** Evaluation is a first-class concern, not an afterthought. The system includes evaluation tooling from the start to ensure quality gates are enforced throughout development.
+**Design note:** Evaluation is a first-class concern. Include evaluation tooling from the start to enforce quality gates throughout development.
 
 ## Code Quality Standards
 
@@ -358,3 +291,179 @@ When writing code in this repository:
 5. Use comment-first development for better module design
 6. Consolidate knowledge; avoid information leakage
 7. Strategic programming: invest in design quality
+
+---
+
+## RSS Reader Build Instructions
+
+This section documents how to build a lightweight RSS reader web app. The Agent Workflow and Core Data Models above define the AI Feed multi-agent system.
+
+### Project Overview and Tech Stack
+
+- **Backend:** Go (Chi or Echo) for REST APIs
+- **AI Layer:** Python with LangChain deepagents for agentic features (AI Feed, summarization)
+- **Frontend:** React with Material UI or Tailwind CSS
+- **Data:** SQLite initially; design for easy migration to PostgreSQL
+- **Web Search:** Tavily (primary) or Serper (2,500 free queries/month), DuckDuckGo via Apify
+
+### Feature Specifications
+
+#### 1. Today
+
+- **My Feed tab:** Recent articles from subscribed feeds (RSS aggregation)
+- **Explore tab:** Trending articles from the internet (web search)
+- **Web search:** Use Tavily/Serper for Explore; integrate via Go calling Python service or direct HTTP to search API
+
+#### 2. Follow Sources
+
+- **Websites tab:** Add by topic, website URL, or RSS link; discover RSS from URL via `link rel="alternate" type="application/rss+xml"`
+- **Reddit tab:** Add subreddits by name (e.g., `r/dataisbeautiful`, `r/LocalLLaMA`); RSS: `https://www.reddit.com/r/{subreddit}.rss` or `https://www.reddit.com/r/{subreddit}/hot/.rss`
+- **Google News tab:** Add topics by name; RSS: `https://news.google.com/rss/search?q={topic}&hl=en-US&gl=US&ceid=US:en` or topic sections (WORLD, TECHNOLOGY, etc.)
+
+#### 3. Create AI Feed
+
+- User searches topics; filters by companies, technology, or any topic
+- **Orchestrator + Researcher + Summarizer** (see Agent Workflow above):
+  - **Orchestrator:** Validates query, plans, delegates to researcher then summarizer
+  - **Researcher subagent:** Uses `internet_search` (Tavily/Serper) to gather articles
+  - **Summarizer subagent:** Synthesizes results into a coherent summary with citations
+- Use deepagents `create_deep_agent` with `task()` for delegation
+
+#### 4. Search
+
+- Same as AI Feed but **no AI summary**; return raw web search results
+- Reuse web search tool; Go or Python endpoint returns structured results
+
+#### 5. Read Later
+
+- Bookmark articles; store in SQLite (user_id, article_id, added_at)
+- Simple CRUD API
+
+#### 6. Recently Read
+
+- Track last 10 articles opened by user; FIFO eviction
+- Store: user_id, article_id, read_at; limit 10 per user
+
+#### 7. Favorites
+
+- Favorite topics/folders; display favorited topics
+- Store: user_id, favorited_entity (topic_id or folder_id), entity_type
+
+#### 8. Feeds (Hierarchical View)
+
+- **Structure:** All Feeds → Folder → Topic
+- **Hover actions** at folder and topic level: Add to favorites, Create AI feed, Move to, Delete
+- Tree or nested list UI component
+
+### Architecture
+
+```mermaid
+flowchart TB
+    subgraph Frontend [Frontend]
+        React[React App]
+    end
+
+    subgraph Backend [Backend]
+        GoAPI[Go REST API]
+        PythonAI[Python AI Service]
+    end
+
+    subgraph Data [Data]
+        SQLite[(SQLite)]
+    end
+
+    React -->|HTTP| GoAPI
+    GoAPI -->|CRUD| SQLite
+    GoAPI -->|AI requests| PythonAI
+    PythonAI -->|web_search| Tavily[Tavily/Serper]
+```
+
+**AI Feed flow:**
+
+```mermaid
+flowchart LR
+    User[User Query] --> Orch[Orchestrator]
+    Orch -->|task| Researcher[Researcher]
+    Researcher -->|internet_search| WebSearch[Web Search]
+    Researcher -->|results| Orch
+    Orch -->|task| Summarizer[Summarizer]
+    Summarizer -->|summary| Orch
+    Orch --> Response[Response to User]
+```
+
+### Deepagents Setup (AI Feed)
+
+- `create_deep_agent` with `tools=[internet_search]`, `subagents=[researcher, summarizer]`
+- Orchestrator system prompt: validate query, delegate to researcher, then summarizer
+- Researcher: `internet_search` with topic/company filters; returns articles with citations
+- Summarizer: no tools; synthesizes researcher output into coherent summary
+- Use `write_todos` for planning; `task()` for delegation
+- LangGraph deployment: `langgraph.json` with graph entry point
+- Environment: `ANTHROPIC_API_KEY`, `TAVILY_API_KEY` (or `SERPER_API_KEY`)
+
+### Data Models (SQLite)
+
+| Table | Key Columns |
+|-------|-------------|
+| `users` | id, email, created_at |
+| `feeds` | id, url, title, source_type (website\|reddit\|google_news), folder_id, user_id |
+| `folders` | id, name, parent_id, user_id |
+| `articles` | id, feed_id, url, title, content, published_at |
+| `read_later` | user_id, article_id, added_at |
+| `recently_read` | user_id, article_id, read_at (limit 10 per user) |
+| `favorites` | user_id, entity_type, entity_id |
+| `ai_feeds` | id, user_id, query, filters, created_at (optional) |
+
+Design for easy Postgres migration: avoid SQLite-specific features; use parameterized queries.
+
+### API Design (Go)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET, POST | `/feeds` | List, create feeds |
+| GET, PUT, DELETE | `/feeds/:id` | Get, update, delete feed |
+| GET | `/feeds/:id/articles` | Paginated articles |
+| POST | `/sources/website`, `/sources/reddit`, `/sources/google-news` | Add sources |
+| POST | `/ai-feed` | Call Python AI service |
+| GET | `/search` | Raw web search (no AI) |
+| GET, POST, DELETE | `/read-later` | Read later CRUD |
+| GET, POST | `/recently-read` | List, record read |
+| GET, POST, DELETE | `/favorites` | Favorites CRUD |
+| GET | `/feeds/tree` | Hierarchical view |
+
+### Frontend Structure
+
+- **UI Framework:** Material UI or Tailwind (choose one)
+- **Routing:** React Router
+- **State:** React Query for server state; Context or Zustand for UI state
+- **Pages:** Today (My Feed, Explore), Follow Sources (Websites, Reddit, Google News), AI Feed, Search, Read Later, Recently Read, Favorites, Feeds (tree view)
+- **Figma:** [RSS feeder mockup](https://www.figma.com/make/Ob0sGjbSo3NY4dKEpENQ5c/RSS-feeder-mockup?fullscreen=1&t=pK4o6mMar4ZzwvkP-1&preview-route=%2Ffeeds) — UI reference (Figma Make; open in browser; `preview-route=/feeds` indicates Feeds view)
+
+### Development Setup
+
+```bash
+# Go
+go mod init rss-reader
+# Use Chi or Echo for routing
+
+# Python (uv)
+uv init
+uv add deepagents tavily-python langchain-anthropic
+
+# React
+npm create vite@latest frontend -- --template react
+cd frontend && npm install
+```
+
+**Run:**
+- Go API: port 8080
+- Python AI service: port 8000 (`uvicorn`)
+- React dev server: port 3000
+
+### Web Search Alternatives
+
+| Provider | Free Tier | Notes |
+|----------|-----------|-------|
+| Tavily | Dev: 100 req/min | Primary; AI-optimized |
+| Serper | 2,500 queries/month | Google results, no credit card |
+| DuckDuckGo (Apify) | Pay-per-use | Privacy-focused, JSON output |
