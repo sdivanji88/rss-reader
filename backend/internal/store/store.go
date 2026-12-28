@@ -11,6 +11,7 @@ package store
 import (
 	"database/sql"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -629,14 +630,16 @@ func now() string {
 	return time.Now().UTC().Format("2006-01-02 15:04:05")
 }
 
-// BuildRedditRSS constructs an RSS URL for a subreddit.
-func BuildRedditRSS(subreddit string) string {
-	subreddit = strings.TrimPrefix(subreddit, "r/")
-	subreddit = strings.TrimPrefix(subreddit, "/r/")
-	return fmt.Sprintf("https://www.reddit.com/r/%s.rss", subreddit)
+// BuildRedditRSS accepts a bare name, r/name or /r/name.
+func BuildRedditRSS(subreddit string) (title, feedURL string) {
+	name := strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(subreddit), "/"), "r/")
+	if name == "" {
+		return "", ""
+	}
+	return "r/" + name, fmt.Sprintf("https://www.reddit.com/r/%s.rss", url.PathEscape(name))
 }
 
 // BuildGoogleNewsRSS constructs an RSS URL for a Google News topic.
 func BuildGoogleNewsRSS(topic string) string {
-	return fmt.Sprintf("https://news.google.com/rss/search?q=%s&hl=en-US&gl=US&ceid=US:en", topic)
+	return fmt.Sprintf("https://news.google.com/rss/search?q=%s&hl=en-US&gl=US&ceid=US:en", url.QueryEscape(topic))
 }

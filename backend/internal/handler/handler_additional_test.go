@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -299,11 +300,19 @@ func TestDeleteFolderAddRedditAndAddGoogleNewsPaths(t *testing.T) {
 		t.Fatalf("expected missing subreddit status %d, got %d", http.StatusBadRequest, missingSubredditRR.Code)
 	}
 
-	addRedditReq := httptest.NewRequest(http.MethodPost, "/api/sources/reddit", strings.NewReader(`{"subreddit":"golang"}`))
+	addRedditReq := httptest.NewRequest(http.MethodPost, "/api/sources/reddit", strings.NewReader(`{"subreddit":"  r/golang  "}`))
 	addRedditRR := httptest.NewRecorder()
 	router.ServeHTTP(addRedditRR, addRedditReq)
 	if addRedditRR.Code != http.StatusCreated {
 		t.Fatalf("expected add reddit status %d, got %d body=%s", http.StatusCreated, addRedditRR.Code, addRedditRR.Body.String())
+	}
+
+	var reddit store.Feed
+	if err := json.Unmarshal(addRedditRR.Body.Bytes(), &reddit); err != nil {
+		t.Fatal(err)
+	}
+	if reddit.URL != "https://www.reddit.com/r/golang.rss" || reddit.Title != "r/golang" || reddit.SourceType != "reddit" {
+		t.Errorf("unexpected subreddit feed: %+v", reddit)
 	}
 
 	missingTopicReq := httptest.NewRequest(http.MethodPost, "/api/sources/google-news", strings.NewReader(`{}`))
@@ -313,11 +322,19 @@ func TestDeleteFolderAddRedditAndAddGoogleNewsPaths(t *testing.T) {
 		t.Fatalf("expected missing topic status %d, got %d", http.StatusBadRequest, missingTopicRR.Code)
 	}
 
-	addGoogleReq := httptest.NewRequest(http.MethodPost, "/api/sources/google-news", strings.NewReader(`{"topic":"golang testing"}`))
+	addGoogleReq := httptest.NewRequest(http.MethodPost, "/api/sources/google-news", strings.NewReader(`{"topic":"ai safety & policy"}`))
 	addGoogleRR := httptest.NewRecorder()
 	router.ServeHTTP(addGoogleRR, addGoogleReq)
 	if addGoogleRR.Code != http.StatusCreated {
 		t.Fatalf("expected add google-news status %d, got %d body=%s", http.StatusCreated, addGoogleRR.Code, addGoogleRR.Body.String())
+	}
+	var news store.Feed
+	if err := json.Unmarshal(addGoogleRR.Body.Bytes(), &news); err != nil {
+		t.Fatal(err)
+	}
+	u, err := url.Parse(news.URL)
+	if err != nil || u.Query().Get("q") != "ai safety & policy" || news.SourceType != "google_news" {
+		t.Errorf("unexpected Google News feed: %+v", news)
 	}
 }
 

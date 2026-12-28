@@ -342,15 +342,15 @@ func (h *Handler) addReddit(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	if req.Subreddit == "" {
+	title, feedURL := store.BuildRedditRSS(req.Subreddit)
+	if title == "" {
 		writeError(w, http.StatusBadRequest, "subreddit is required")
 		return
 	}
 
-	feedURL := store.BuildRedditRSS(req.Subreddit)
 	feed := &store.Feed{
 		URL:        feedURL,
-		Title:      "r/" + req.Subreddit,
+		Title:      title,
 		SourceType: "reddit",
 		FolderID:   req.FolderID,
 		UserID:     defaultUserID(),

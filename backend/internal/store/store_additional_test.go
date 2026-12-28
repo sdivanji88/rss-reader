@@ -267,10 +267,10 @@ func TestBuildFeedTreeAndAIFeeds(t *testing.T) {
 }
 
 func TestUtilityHelpersAndDiscoverStub(t *testing.T) {
-	if got := BuildRedditRSS("r/golang"); got != "https://www.reddit.com/r/golang.rss" {
+	if _, got := BuildRedditRSS("r/golang"); got != "https://www.reddit.com/r/golang.rss" {
 		t.Fatalf("unexpected reddit URL: %q", got)
 	}
-	if got := BuildRedditRSS("/r/golang"); got != "https://www.reddit.com/r/golang.rss" {
+	if _, got := BuildRedditRSS("/r/golang"); got != "https://www.reddit.com/r/golang.rss" {
 		t.Fatalf("unexpected reddit URL with slash prefix: %q", got)
 	}
 	if got := BuildGoogleNewsRSS("ai"); !strings.Contains(got, "news.google.com/rss/search?q=ai") {
