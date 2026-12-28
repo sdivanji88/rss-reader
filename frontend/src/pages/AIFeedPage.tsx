@@ -1,3 +1,5 @@
+import DOMPurify from 'dompurify';
+import ServiceNotice from '../components/ServiceNotice';
 import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Sparkles, Send, Loader2 } from 'lucide-react';
@@ -58,9 +60,7 @@ export default function AIFeedPage() {
             Generate Brief
           </button>
         </div>
-        {generate.isError && (
-          <p className="mt-2 text-sm text-danger">{(generate.error as Error).message}</p>
-        )}
+        {generate.isError && <ServiceNotice />}
       </form>
 
       {generate.isPending && (
@@ -75,7 +75,11 @@ export default function AIFeedPage() {
           <div className="prose prose-sm max-w-none">
             <div
               dangerouslySetInnerHTML={{
-                __html: markdownToHtml(result.summary),
+                __html: DOMPurify.sanitize(markdownToHtml(result.summary), {
+                  ALLOWED_TAGS: ['h1', 'h2', 'h3', 'strong', 'a', 'li', 'br'],
+                  ALLOWED_ATTR: ['href', 'class', 'target', 'rel'],
+                  ALLOWED_URI_REGEXP: /^https?:\/\//i,
+                }),
               }}
             />
           </div>
@@ -151,7 +155,7 @@ function markdownToHtml(md: string): string {
     .replace(/^## (.+)$/gm, '<h2 class="text-lg font-bold mt-5 mb-2">$1</h2>')
     .replace(/^# (.+)$/gm, '<h1 class="text-xl font-bold mt-6 mb-3">$1</h1>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" class="text-primary hover:underline">$1</a>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">$1</a>')
     .replace(/^- (.+)$/gm, '<li class="ml-4 list-disc text-text-secondary">$1</li>')
     .replace(/\n{2,}/g, '<br/><br/>')
     .replace(/\n/g, '<br/>');

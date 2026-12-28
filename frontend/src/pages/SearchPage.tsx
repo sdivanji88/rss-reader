@@ -1,3 +1,4 @@
+import ServiceNotice from '../components/ServiceNotice';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search, ExternalLink } from 'lucide-react';
@@ -52,6 +53,7 @@ export default function SearchPage() {
       </form>
 
       {results.isLoading && <LoadingSpinner />}
+      {results.isError && <ServiceNotice />}
 
       {searchTerm && results.data && (
         <p className="mb-4 text-sm text-text-secondary">

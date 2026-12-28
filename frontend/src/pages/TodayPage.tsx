@@ -1,3 +1,4 @@
+import ServiceNotice from '../components/ServiceNotice';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Newspaper, TrendingUp } from 'lucide-react';
@@ -105,6 +106,7 @@ export default function TodayPage() {
             />
           </div>
           {explore.isLoading && <LoadingSpinner />}
+          {explore.isError && <ServiceNotice />}
           {explore.data && explore.data.length === 0 && (
             <EmptyState
               icon={TrendingUp}
