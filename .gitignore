@@ -53,3 +53,14 @@ backend/*.db
 
 # General
 *.log
+
+.env.*
+!.env.example
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+/backend/server
+/backend/api
+/.superpowers/
