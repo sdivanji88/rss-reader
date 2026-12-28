@@ -138,7 +138,7 @@ async def _fallback_ai_feed(query: str) -> dict[str, Any]:
             "query": query,
         }
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Search failed: {e}")
+        raise HTTPException(status_code=502, detail=f"Search failed: {e}") from e
 
 
 def _extract_sources_from_tavily(query: str) -> list[dict[str, Any]]:
@@ -179,7 +179,7 @@ async def search(req: SearchRequest) -> list[dict[str, Any]]:
             for a in result.get("results", [])
         ]
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Search failed: {e}")
+        raise HTTPException(status_code=502, detail=f"Search failed: {e}") from e
 
 
 @app.get("/health")
