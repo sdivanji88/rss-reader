@@ -27,6 +27,7 @@ func TestFeedAndFolderRoutesCRUDAndListing(t *testing.T) {
 	}
 
 	createFeedReq := httptest.NewRequest(http.MethodPost, "/api/feeds", strings.NewReader(`{"url":"https://example.com/rss.xml","title":"Example Feed","source_type":"website"}`))
+	createFeedReq.Header.Set("X-User-ID", "42")
 	createFeedRR := httptest.NewRecorder()
 	router.ServeHTTP(createFeedRR, createFeedReq)
 	if createFeedRR.Code != http.StatusCreated {
@@ -42,6 +43,14 @@ func TestFeedAndFolderRoutesCRUDAndListing(t *testing.T) {
 	router.ServeHTTP(listFeedsRR, listFeedsReq)
 	if listFeedsRR.Code != http.StatusOK {
 		t.Fatalf("expected list feeds status %d, got %d", http.StatusOK, listFeedsRR.Code)
+	}
+
+	var feeds []store.Feed
+	if err := json.Unmarshal(listFeedsRR.Body.Bytes(), &feeds); err != nil {
+		t.Fatal(err)
+	}
+	if createdFeed.UserID != 1 || len(feeds) != 1 || feeds[0].ID != createdFeed.ID {
+		t.Fatalf("expected one shared demo feed, got %+v and %+v", createdFeed, feeds)
 	}
 
 	getFeedReq := httptest.NewRequest(http.MethodGet, "/api/feeds/"+strconv.FormatInt(createdFeed.ID, 10), nil)

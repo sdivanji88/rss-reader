@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"net"
 	"net/http"
 	"os"
 
@@ -14,10 +15,14 @@ import (
 	"rss-reader/backend/internal/store"
 )
 
+func serverAddress(port string) string {
+	return net.JoinHostPort("127.0.0.1", port)
+}
+
 func main() {
 	dbPath := envOr("DB_PATH", "rss-reader.db")
 	port := envOr("PORT", "8080")
-	aiServiceURL := envOr("AI_SERVICE_URL", "http://localhost:8000")
+	aiServiceURL := envOr("AI_SERVICE_URL", "http://127.0.0.1:8000")
 
 	s, err := store.New(dbPath)
 	if err != nil {
@@ -32,7 +37,7 @@ func main() {
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Compress(5))
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{"http://localhost:3000", "http://localhost:5173"},
+		AllowedOrigins:   []string{"http://127.0.0.1:3000"},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Content-Type", "Authorization"},
 		AllowCredentials: true,
@@ -42,8 +47,9 @@ func main() {
 	h := handler.New(s, aiClient)
 	h.RegisterRoutes(r)
 
-	log.Printf("RSS Reader API listening on :%s", port)
-	if err := http.ListenAndServe(":"+port, r); err != nil {
+	addr := serverAddress(port)
+	log.Printf("RSS Reader API listening on %s", addr)
+	if err := http.ListenAndServe(addr, r); err != nil {
 		log.Fatalf("server error: %v", err)
 	}
 }

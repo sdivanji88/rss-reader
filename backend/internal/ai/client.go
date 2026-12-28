@@ -1,8 +1,8 @@
 /*
 Package ai provides an HTTP client for the Python AI service.
 
-Hides the protocol details of communicating with the LangGraph-based
-AI service (running on port 2024). Callers simply pass a query string
+Hides the protocol details of communicating with the FastAPI
+AI service (running on port 8000). Callers simply pass a query string
 and receive a result.
 */
 package ai

@@ -21,3 +21,9 @@ func TestEnvOrReturnsEnvValueWhenSet(t *testing.T) {
 		t.Fatalf("expected configured value, got %q", got)
 	}
 }
+
+func TestServerAddress(t *testing.T) {
+	if got := serverAddress("9080"); got != "127.0.0.1:9080" {
+		t.Fatalf("unexpected listener %q", got)
+	}
+}
