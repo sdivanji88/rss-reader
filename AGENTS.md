@@ -1,34 +1,21 @@
-## Cursor Cloud specific instructions
+# Contributor guide
 
-### Overview
+See [README](README.md) for setup and [SECURITY](SECURITY.md) for the local trust model. Keep launchers on 127.0.0.1. Start `make backend` before `make frontend`. The Vite UI (3000) proxies /api to Go (8080). Python (8000) is optional.
 
-RSS Reader: a three-tier web app (React frontend, Go backend, Python AI service). See `README.md` for architecture and API docs.
+## Checks
 
-### Services
+Run from the repository root after `make install-core` with Go 1.23+, Node 22.12+ and Make.
 
-| Service | Dir | Port | Run command |
-|---------|-----|------|-------------|
-| Go Backend | `backend/` | 8080 | `make backend` |
-| React Frontend | `frontend/` | 3000 | `make frontend` |
-| AI Service (optional) | `ai-service/` | 8000 | `make ai-service` |
+```sh
+(cd backend && go vet ./... && go test ./... && go build ./...)
+(cd frontend && npm test && npm run build)
+(cd ai-service && uv sync --extra dev && uv run pytest && uv run ruff check .)
+```
 
-Start backend before frontend (frontend proxies `/api` to `localhost:8080`). AI service is optional; only needed for AI Feed and Search features (requires `ANTHROPIC_API_KEY` and `TAVILY_API_KEY`).
+The last command needs Python 3.11+ and uv. Use mocked providers in tests.
 
-### Dependencies
+## Conventions
 
-- **Go 1.23+** required (installed at `/usr/local/go`). Ensure `PATH` includes `/usr/local/go/bin`.
-- **Node.js 18+** (nvm-managed; already available).
-- **Python 3.11+** with **uv** (`~/.local/bin/uv`). Ensure `PATH` includes `$HOME/.local/bin`.
-- `make install` runs all three dependency installs. Use `--extra dev` with `uv sync` for Python lint/test tools.
+Keep HTTP handlers thin. Put persistence in the store, feed discovery in rss and provider protocols in their clients. Explain non-obvious constraints where they are enforced. Keep React requests in frontend/src/api/client.ts.
 
-### Lint / Test / Build
-
-- **Go**: `go vet ./...` (lint), `go test ./...` (tests), `go build ./cmd/server` (build)
-- **Frontend**: `npx vite build` (build). `tsc --noEmit` has pre-existing type errors (missing Vite client types) — does not affect Vite builds.
-- **Python**: `uv run ruff check .` (lint, 2 pre-existing B904 warnings), `uv run pytest` (tests)
-
-### Gotchas
-
-- The SQLite database (`rss_reader.db`) auto-creates and auto-migrates on backend startup. Delete it to reset state.
-- A demo user (ID `1`, `demo@example.com`) is seeded automatically. API uses `X-User-ID` header (defaults to `1`).
-- `frontend/src/main.tsx` had pre-existing bugs using `ReactDOM.createRoot` / `React.StrictMode` without proper imports (should be `createRoot` / `StrictMode`), and `App.tsx` had duplicate `BrowserRouter`/`QueryClientProvider` wrappers. These were fixed during initial setup.
+The server uses user 1 and ignores X-User-ID. Use a temporary DB_PATH for manual tests. Preserve the user's backend/rss-reader.db.

@@ -1,62 +1,33 @@
 # RSS Reader
 
-A lightweight RSS reader web app with AI-powered feed summarization.
+Run RSS Reader on your own computer. **Everyone who can reach the API shares one library. There is no login.** Keep the services off shared networks and public tunnels. Read [the security notes](SECURITY.md) before importing feeds.
 
-## Architecture
+## Read your first feed
 
-| Layer | Stack | Port |
-|-------|-------|------|
-| **Frontend** | React + Tailwind CSS + React Router + React Query | 3000 |
-| **Backend** | Go (Chi) + SQLite | 8080 |
-| **AI Service** | Python (FastAPI) + deepagents + Tavily | 8000 |
+Install Go 1.23+, Node.js 22.12+ with npm, and Make. The core reader needs no Python installation or API keys. Run these commands from the repository root.
 
-## Quick Start
-
-### Prerequisites
-
-- Go 1.21+
-- Node.js 18+
-- Python 3.11+ with [uv](https://github.com/astral-sh/uv)
-- API keys: `ANTHROPIC_API_KEY`, `TAVILY_API_KEY` (for AI features)
-
-### Setup
-
-```bash
-# Copy environment config
-cp .env.example .env
-# Edit .env with your API keys
-
-# Install dependencies
-make install
-```
-
-### Run (three terminals)
-
-```bash
-# Terminal 1: Go backend
+```sh
+make install-core
 make backend
-
-# Terminal 2: Python AI service
-make ai-service
-
-# Terminal 3: React frontend
-make frontend
 ```
 
-Open http://localhost:3000.
+Leave the Go API running. In another terminal, run `make frontend`. Open [RSS Reader](http://127.0.0.1:3000), select **Follow Sources → Websites**, enter a trusted website or RSS URL, and select **Add Source**. After articles load, open **Today → Following**. You can also import OPML, organize feeds in folders, star favorites and save articles for later.
 
-## Features
+## Where data goes
 
-- **Today** — My Feed (subscribed articles) + Explore (trending web results)
-- **Follow Sources** — Add websites, Reddit subreddits, Google News topics
-- **AI Feed** — AI-researched and summarized topic feeds
-- **Search** — Raw web search results
-- **Read Later** — Bookmark articles
-- **Recently Read** — Last 10 opened articles
-- **Favorites** — Star feeds and folders
-- **Feeds** — Hierarchical folder/feed tree view
+The React app uses Vite on `127.0.0.1:3000` to proxy `/api` to Go on `127.0.0.1:8080`. Go creates and migrates `backend/rss-reader.db` on startup. Subscriptions, reading history, saved articles and AI briefs persist across restarts. All requests use user 1. The API ignores `X-User-ID`.
 
-## API Endpoints
+Stop each service with Ctrl+C. Back up the database with the backend stopped. `make clean` removes frontend dependencies and build output, preserving your library. Run `make install-core` again afterward.
+
+The supported server is `backend/cmd/server`. The old `cmd/api` command, unprefixed routes and `/health` have been retired. Its `rss_reader.db` is separate and is not imported automatically. See [.env.example](.env.example) for optional shell variables. Go does not load that file. Keep the default port unless you also update the Vite proxy.
+
+## Optional search and AI
+
+**Search** and **Today → Discover** send queries to Tavily. **AI Feed** uses Anthropic and Tavily and can fall back to a Tavily digest. Provider charges may apply. RSS subscriptions still work with these features disabled.
+
+See [AI service setup](ai-service/README.md) for Python 3.11+, uv and API keys. Start it in a third terminal with `make ai-service`. The service listens on `127.0.0.1:8000`. To install all three layers at once, use `make install`.
+
+## API endpoints
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -71,12 +42,14 @@ Open http://localhost:3000.
 | GET | `/api/my-feed` | Recent articles from all feeds |
 | POST | `/api/ai-feed` | Generate AI-summarized feed |
 | GET | `/api/search?q=` | Web search |
-| GET/POST/DELETE | `/api/read-later` | Read later CRUD |
+| GET/POST | `/api/read-later` | List or save articles |
 | GET/POST | `/api/recently-read` | Reading history |
-| GET/POST/DELETE | `/api/favorites` | Favorites CRUD |
+| GET/POST | `/api/favorites` | List or add favorites |
+| GET/POST | `/api/folders` | List or create folders |
+| DELETE | `/api/folders/:id` | Delete folder |
+| POST | `/api/sources/opml` | Import subscriptions |
+| GET | `/api/ai-feeds` | List saved briefs |
+| DELETE | `/api/read-later/:articleId` | Remove saved article |
+| DELETE | `/api/favorites/:entityType/:entityId` | Remove favorite |
 
-## Notes
-
-- SQLite schema auto-migrates on backend startup.
-- A demo user is seeded with ID `1` (`demo@example.com`).
-- API uses header `X-User-ID` (defaults to `1` if omitted).
+See [contributor instructions](AGENTS.md) for tests and builds. Licensed under [Apache 2.0](LICENSE).
